@@ -310,6 +310,55 @@ void main() {
     });
   });
 
+  group('ViajePasajeroController: calificar desde el aviso', () {
+    Future<ProviderContainer> abrir(_RepoFalso falso) async {
+      final c = ProviderContainer(
+        overrides: [
+          ...overridesTest(),
+          pasajeroRepositoryProvider.overrideWithValue(falso),
+        ],
+      );
+      addTearDown(c.dispose);
+      await c.read(sesionProvider.notifier).login('ana@x.co', '123456');
+      return c;
+    }
+
+    test('terminado y sin calificar: queda listo para calificar', () async {
+      final c = await abrir(_RepoFalso(estado: EstadoServicio.finalizado));
+      // El servidor ya no lo da como abierto (la app estaba cerrada).
+      expect(await c.read(viajePasajeroProvider.future), isNull);
+      final ok = await c
+          .read(viajePasajeroProvider.notifier)
+          .abrirParaCalificar('s1');
+      expect(ok, isTrue);
+      expect(
+        c.read(viajePasajeroProvider).value?.estado,
+        EstadoServicio.finalizado,
+      );
+    });
+
+    test('ya calificado o todavía en curso no abre la calificación', () async {
+      final calificado = await abrir(
+        _RepoFalso(estado: EstadoServicio.finalizado, calificado: true),
+      );
+      await calificado.read(viajePasajeroProvider.future);
+      expect(
+        await calificado
+            .read(viajePasajeroProvider.notifier)
+            .abrirParaCalificar('s1'),
+        isFalse,
+      );
+      final enCurso = await abrir(_RepoFalso(estado: EstadoServicio.enCurso));
+      await enCurso.read(viajePasajeroProvider.future);
+      expect(
+        await enCurso
+            .read(viajePasajeroProvider.notifier)
+            .abrirParaCalificar('s1'),
+        isFalse,
+      );
+    });
+  });
+
   group('ViajePasajeroController: seguimiento', () {
     test(
       'en cada ciclo trae la posición del conductor y reporta la del pasajero',
@@ -383,9 +432,10 @@ void main() {
 
 /// Repositorio con un único viaje activo para probar el controlador.
 class _RepoFalso implements PasajeroRepository {
-  _RepoFalso({this.estado = EstadoServicio.aceptado});
+  _RepoFalso({this.estado = EstadoServicio.aceptado, this.calificado = false});
 
   final EstadoServicio estado;
+  final bool calificado;
   final List<Coordenada> reportes = [];
   final List<int> extras = [];
   int consultasPosicion = 0;
@@ -397,6 +447,7 @@ class _RepoFalso implements PasajeroRepository {
     extraVoluntario: _extra,
     ubicacionOrigen: _o,
     ubicacionDestino: _d,
+    calificacionConductor: calificado ? 5 : null,
   );
 
   @override

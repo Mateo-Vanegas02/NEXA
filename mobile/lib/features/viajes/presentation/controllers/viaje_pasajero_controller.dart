@@ -205,14 +205,16 @@ class ViajePasajeroController extends AsyncNotifier<Servicio?> {
     }
   }
 
-  Future<void> sondear() async {
+  /// [forzar]: al volver desde un aviso, aunque un ciclo anterior siga en
+  /// vuelo (con la app dormida esa petición puede haber quedado colgada).
+  Future<void> sondear({bool forzar = false}) async {
     final actual = state.value;
     if (actual == null || !actual.estado.activo) {
       _detener();
       return;
     }
     // Evita ciclos encimados si la red va lenta.
-    if (_sondeando) return;
+    if (_sondeando && !forzar) return;
     _sondeando = true;
     try {
       final nuevo = await _repo.detalle(actual.id);
@@ -333,6 +335,30 @@ class ViajePasajeroController extends AsyncNotifier<Servicio?> {
     if (actual == null) return;
     await _repo.subirExtra(actual.id, incremento);
     await sondear();
+  }
+
+  /// Deja listo para calificar el viaje [id] si terminó y el pasajero aún no
+  /// lo califica (p. ej. tocó «Calificar» en el aviso y la app estaba cerrada:
+  /// el servidor ya no lo da como abierto). False si no aplica.
+  Future<bool> abrirParaCalificar(String id) async {
+    final actual = state.value;
+    if (actual != null && actual.id == id) {
+      return actual.estado == EstadoServicio.finalizado;
+    }
+    // No pisa otro viaje que siga abierto.
+    if (actual != null && actual.estado.activo) return false;
+    try {
+      final s = await _repo.detalle(id);
+      if (s.estado != EstadoServicio.finalizado ||
+          s.calificacionConductor != null) {
+        return false;
+      }
+      _detener();
+      state = AsyncData(s);
+      return true;
+    } on Object {
+      return false;
+    }
   }
 
   /// Cierra el viaje terminado (tras calificar u omitir).

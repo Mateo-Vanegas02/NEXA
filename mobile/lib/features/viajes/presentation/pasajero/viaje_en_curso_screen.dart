@@ -31,21 +31,33 @@ import '../widgets/radar_olas.dart';
 /// Seguimiento del viaje sobre el mapa. Con la solicitud abierta: búsqueda de
 /// conductor y extra voluntario. Con el viaje aceptado o en curso: minutos de
 /// llegada en grande, conductor, acciones, destino y precio, y asistencia (SOS).
-class ViajeEnCursoScreen extends ConsumerWidget {
+class ViajeEnCursoScreen extends ConsumerStatefulWidget {
   const ViajeEnCursoScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    // Al terminar pasamos a calificar; si se cancela, volvemos al inicio.
-    ref.listen(viajePasajeroProvider, (anterior, actual) {
-      final s = actual.value;
-      if (s == null) return;
-      if (s.estado == EstadoServicio.finalizado) {
-        context.pushReplacement('/p/calificar');
-      }
+  ConsumerState<ViajeEnCursoScreen> createState() => _ViajeEnCursoScreenState();
+}
+
+class _ViajeEnCursoScreenState extends ConsumerState<ViajeEnCursoScreen> {
+  bool _aCalificar = false;
+
+  /// Una sola vez, después del cuadro (no se navega durante `build`).
+  void _irACalificar() {
+    if (_aCalificar) return;
+    _aCalificar = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.pushReplacement('/p/calificar');
     });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final viaje = ref.watch(viajePasajeroProvider);
+    // Al terminar pasamos a calificar. No basta con escuchar el cambio: si el
+    // viaje ya llegó terminado (abierto desde un aviso con la app dormida), la
+    // pantalla se quedaba en la última fase sin pasar a calificar.
+    if (viaje.value?.estado == EstadoServicio.finalizado) _irACalificar();
     return Scaffold(
       // El mapa (vista nativa) no se encoge con el teclado: cambiar su
       // tamaño en cada cuadro de la animación lo desconfiguraba un momento al

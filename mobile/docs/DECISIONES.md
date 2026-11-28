@@ -199,3 +199,12 @@ Durante la recogida y el trayecto, el velocímetro flota sobre el mapa incluso c
   - Si la cancelación falla o no se puede revisar el viaje (sin señal), la sesión sigue abierta.
 - **Salir de la app sin cerrar sesión no cancela nada:** el viaje se sigue en segundo plano como ya estaba (servicio «Buscando conductor» / «Tu conductor va en camino» con su notificación fija y los avisos push del servidor, que llegan aunque la app esté cerrada).
 - Pendiente en el servidor (no desplegado): cancelar la solicitud abierta si el pasajero borra su dispositivo o su sesión expira, como red de seguridad.
+
+## 28-nov-2026 · Tocar el aviso del viaje terminado lleva a calificar
+
+- **Síntoma (videos del 28-nov):** con la app del pasajero en segundo plano, al terminar el viaje llegaba «¡Llegaste a tu destino!». Al tocar el aviso o «Calificar», la app volvía a la pantalla del viaje en la fase «En viaje», sin conductor en el mapa, y nunca pasaba a calificar. Al cerrarla y abrirla de nuevo salía el inicio y la calificación se perdía.
+- **Causa:** la app ya sabía que el viaje había terminado y había pasado a calificar en segundo plano. El aviso la mandaba de vuelta a `/p/viaje`, y esa pantalla solo pasaba a calificar al *cambiar* el estado, no si ya llegaba terminado.
+- **Arreglo:**
+  - La pantalla del viaje pasa a calificar también si el viaje ya está terminado al mostrarse.
+  - Al tocar un aviso, la ruta sale del estado actual del viaje en el servidor, con una consulta inmediata aunque haya un ciclo de sondeo colgado: terminado → calificar, cancelado → inicio, abierto → viaje.
+  - Si la app estaba cerrada y el viaje terminó sin calificar, `abrirParaCalificar` lo trae del servidor y abre la calificación. Si ya lo calificó, va al inicio.

@@ -12,6 +12,7 @@ import '../../../../core/push/aviso_push.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../auth/domain/auth.dart';
 import '../../../auth/presentation/controllers/session_controller.dart';
+import '../../domain/servicio.dart';
 import 'viaje_conductor_controller.dart';
 import 'viaje_pasajero_controller.dart';
 
@@ -154,9 +155,7 @@ class AvisosPushController extends Notifier<String?> {
     }
     var ruta = aviso.rutaAlTocar(rol);
     if (rol == Rol.pasajero && ruta == '/p/viaje') {
-      // El aviso solo despierta la app: el servidor decide cuál viaje sigue abierto.
-      final vigente = await ref.read(viajePasajeroProvider.future);
-      ruta = aviso.rutaConViajeVigente(rol, vigente?.id);
+      ruta = await _rutaPasajero(aviso);
     }
     ref.read(routerProvider).go(ruta);
     final id = aviso.servicioId;
@@ -168,6 +167,35 @@ class AvisosPushController extends Notifier<String?> {
       return;
     }
     await _refrescar();
+  }
+
+  /// El aviso solo despierta la app: lo que se abre lo decide el estado
+  /// actual del viaje en el servidor, no el aviso (puede ser viejo). Antes,
+  /// tocar «Calificar» con la app dormida volvía a la pantalla del viaje en
+  /// una fase vieja, sin pasar a la calificación.
+  Future<String> _rutaPasajero(AvisoPush aviso) async {
+    final ctrl = ref.read(viajePasajeroProvider.notifier);
+    var vigente = await ref.read(viajePasajeroProvider.future);
+    // Con la app dormida el sondeo pudo quedar atrás: se pregunta ya.
+    if (vigente != null && vigente.estado.activo) {
+      await ctrl.sondear(forzar: true);
+      vigente = ref.read(viajePasajeroProvider).value;
+    }
+    final id = aviso.servicioId;
+    if (vigente != null && vigente.id == id) {
+      return switch (vigente.estado) {
+        EstadoServicio.finalizado => '/p/calificar',
+        EstadoServicio.cancelado => '/p/inicio',
+        _ => '/p/viaje',
+      };
+    }
+    // Terminó y la app ya no lo tenía (estaba cerrada): a calificarlo.
+    if (aviso.tipo == TipoAviso.viajeFinalizado &&
+        id != null &&
+        await ctrl.abrirParaCalificar(id)) {
+      return '/p/calificar';
+    }
+    return aviso.rutaConViajeVigente(Rol.pasajero, vigente?.id);
   }
 
   Future<void> _aceptar(String id) async {
