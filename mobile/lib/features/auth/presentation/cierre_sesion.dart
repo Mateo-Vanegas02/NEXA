@@ -128,9 +128,8 @@ Future<void> cerrarSesionConCuidado(BuildContext context, WidgetRef ref) async {
         // Si no se canceló (sin señal, o el viaje cambió de estado), la
         // sesión sigue abierta: así no queda un viaje sin dueño.
         if (!context.mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l.cierreNoSeCancelo)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.cierreNoSeCancelo)));
         return;
       }
       await sesion.logout();
