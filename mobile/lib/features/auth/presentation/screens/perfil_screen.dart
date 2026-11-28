@@ -19,6 +19,7 @@ import '../../../viajes/domain/zonas_documentos.dart';
 import '../../../viajes/presentation/controllers/zonas_documentos_controller.dart';
 import '../../../viajes/presentation/widgets/piezas_viaje.dart';
 import '../../domain/auth.dart';
+import '../cierre_sesion.dart';
 import '../controllers/perfil_controller.dart';
 import '../controllers/session_controller.dart';
 
@@ -209,7 +210,9 @@ class PerfilScreen extends ConsumerWidget {
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
-                        onTap: () => ref.read(sesionProvider.notifier).logout(),
+                        // Nunca deja un viaje abierto sin dueño (cancela la
+                        // solicitud o desconecta al conductor antes).
+                        onTap: () => cerrarSesionConCuidado(context, ref),
                         child: Padding(
                           padding: const EdgeInsets.all(Sp.md + 2),
                           child: Row(

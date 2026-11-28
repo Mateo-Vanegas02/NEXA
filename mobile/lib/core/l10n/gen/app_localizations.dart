@@ -5612,6 +5612,90 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Ese punto está fuera de la zona de servicio. Por ahora NEXA funciona solo en Cartagena.'**
   String get puntoFueraDeZona;
+
+  /// No description provided for @entendido.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido'**
+  String get entendido;
+
+  /// No description provided for @cierreSinRevisarTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos revisar tu viaje'**
+  String get cierreSinRevisarTitulo;
+
+  /// No description provided for @cierreSinRevisarTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa tu conexión e intenta de nuevo. No cerramos la sesión para no dejar un viaje abierto sin ti.'**
+  String get cierreSinRevisarTexto;
+
+  /// No description provided for @cierreSolicitudTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tienes una solicitud activa'**
+  String get cierreSolicitudTitulo;
+
+  /// No description provided for @cierreSolicitudTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Si cierras sesión, la cancelamos sin cargo. Si solo sales de la app, seguimos buscando en segundo plano y te avisamos cuando un conductor acepte.'**
+  String get cierreSolicitudTexto;
+
+  /// No description provided for @cierreConductorEnCaminoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu conductor va en camino'**
+  String get cierreConductorEnCaminoTitulo;
+
+  /// No description provided for @cierreConductorEnCaminoTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Si cierras sesión, cancelamos el viaje y puede aplicar un cargo de cancelación. Si solo sales de la app, lo seguimos en segundo plano.'**
+  String get cierreConductorEnCaminoTexto;
+
+  /// No description provided for @cierreCancelarYSalir.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar y cerrar sesión'**
+  String get cierreCancelarYSalir;
+
+  /// No description provided for @cierreSeguirConectado.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguir conectado'**
+  String get cierreSeguirConectado;
+
+  /// No description provided for @cierreNoSeCancelo.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos cancelar el viaje y la sesión sigue abierta. Revisa tu conexión e intenta de nuevo.'**
+  String get cierreNoSeCancelo;
+
+  /// No description provided for @cierreViajeEnCursoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tienes un viaje en curso'**
+  String get cierreViajeEnCursoTitulo;
+
+  /// No description provided for @cierreViajeEnCursoTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Podrás cerrar sesión cuando llegues a tu destino.'**
+  String get cierreViajeEnCursoTexto;
+
+  /// No description provided for @cierreConductorViajeTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tienes un viaje activo'**
+  String get cierreConductorViajeTitulo;
+
+  /// No description provided for @cierreConductorViajeTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Termina o cancela el viaje antes de cerrar sesión: tu pasajero cuenta contigo.'**
+  String get cierreConductorViajeTexto;
 }
 
 class _AppLocalizationsDelegate

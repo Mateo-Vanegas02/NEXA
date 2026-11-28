@@ -3118,4 +3118,52 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get puntoFueraDeZona =>
       'Ese punto está fuera de la zona de servicio. Por ahora NEXA funciona solo en Cartagena.';
+
+  @override
+  String get entendido => 'Entendido';
+
+  @override
+  String get cierreSinRevisarTitulo => 'No pudimos revisar tu viaje';
+
+  @override
+  String get cierreSinRevisarTexto =>
+      'Revisa tu conexión e intenta de nuevo. No cerramos la sesión para no dejar un viaje abierto sin ti.';
+
+  @override
+  String get cierreSolicitudTitulo => 'Tienes una solicitud activa';
+
+  @override
+  String get cierreSolicitudTexto =>
+      'Si cierras sesión, la cancelamos sin cargo. Si solo sales de la app, seguimos buscando en segundo plano y te avisamos cuando un conductor acepte.';
+
+  @override
+  String get cierreConductorEnCaminoTitulo => 'Tu conductor va en camino';
+
+  @override
+  String get cierreConductorEnCaminoTexto =>
+      'Si cierras sesión, cancelamos el viaje y puede aplicar un cargo de cancelación. Si solo sales de la app, lo seguimos en segundo plano.';
+
+  @override
+  String get cierreCancelarYSalir => 'Cancelar y cerrar sesión';
+
+  @override
+  String get cierreSeguirConectado => 'Seguir conectado';
+
+  @override
+  String get cierreNoSeCancelo =>
+      'No pudimos cancelar el viaje y la sesión sigue abierta. Revisa tu conexión e intenta de nuevo.';
+
+  @override
+  String get cierreViajeEnCursoTitulo => 'Tienes un viaje en curso';
+
+  @override
+  String get cierreViajeEnCursoTexto =>
+      'Podrás cerrar sesión cuando llegues a tu destino.';
+
+  @override
+  String get cierreConductorViajeTitulo => 'Tienes un viaje activo';
+
+  @override
+  String get cierreConductorViajeTexto =>
+      'Termina o cancela el viaje antes de cerrar sesión: tu pasajero cuenta contigo.';
 }

@@ -186,3 +186,16 @@ Durante la recogida y el trayecto, el velocímetro flota sobre el mapa incluso c
 - **Síntoma:** al volver del buscador de destino, el mapa se veía desconfigurado unos instantes. El log mostraba la vista nativa del mapa (`PlatformViewsController`, pantalla virtual) recreando su superficie con cada alto del teclado (`ImageReader-1220x2712`, `…x2264`, `…x1671`, …) y descartando cuadros con otro tamaño (`rejecting buffer`).
 - **Causa:** la pantalla del mapa seguía viva debajo del buscador y su `Scaffold` (y el de la barra de pestañas) se encogía con el teclado, así que el mapa cambiaba de tamaño en cada cuadro de la animación.
 - **Arreglo:** `resizeToAvoidBottomInset: false` en las pantallas con mapa de fondo (inicio del pasajero y del conductor, confirmar viaje, viaje en curso) y en el `Scaffold` de las pestañas. Ninguna tiene campos de texto; las que sí los tienen (perfil, registro, calificación, buscador) usan su propio `Scaffold`, que sigue ajustándose al teclado.
+
+## 28-nov-2026 · Cerrar sesión no deja viajes sin dueño
+
+- **Síntoma (video del 28-nov):** un pasajero pedía un viaje y cerraba sesión; la solicitud seguía buscando conductor y otro conductor la aceptó y la terminó sin pasajero.
+- **Ahora «Cerrar sesión» pregunta primero al servidor** (`cerrarSesionConCuidado`, reglas en `ReglasCierreSesion`):
+  - Pasajero buscando conductor: aviso «Tienes una solicitud activa». Cerrar sesión la cancela (sin cargo); «Seguir conectado» no hace nada.
+  - Pasajero con el conductor en camino: mismo aviso, con la advertencia de que puede aplicar un cargo de cancelación (lo decide el servidor).
+  - Pasajero en la moto: no se puede cancelar (el servidor lo rechaza); se avisa que podrá cerrar sesión al llegar.
+  - Conductor con viaje aceptado o en curso: no cierra; debe terminarlo o cancelarlo desde el viaje.
+  - Conductor en línea sin viaje: se desconecta (`disponible: false`) antes de cerrar, para no seguir recibiendo olas 45 s más.
+  - Si la cancelación falla o no se puede revisar el viaje (sin señal), la sesión sigue abierta.
+- **Salir de la app sin cerrar sesión no cancela nada:** el viaje se sigue en segundo plano como ya estaba (servicio «Buscando conductor» / «Tu conductor va en camino» con su notificación fija y los avisos push del servidor, que llegan aunque la app esté cerrada).
+- Pendiente en el servidor (no desplegado): cancelar la solicitud abierta si el pasajero borra su dispositivo o su sesión expira, como red de seguridad.

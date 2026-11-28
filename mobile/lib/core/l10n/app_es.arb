@@ -1962,5 +1962,19 @@
   "buscarAlTocar": "Escribe el lugar y toca Buscar.",
   "buscarBoton": "Buscar",
   "sinResultadosZona": "No encontramos ese lugar en Cartagena. Prueba con otro nombre o fíjalo en el mapa.",
-  "puntoFueraDeZona": "Ese punto está fuera de la zona de servicio. Por ahora NEXA funciona solo en Cartagena."
+  "puntoFueraDeZona": "Ese punto está fuera de la zona de servicio. Por ahora NEXA funciona solo en Cartagena.",
+  "entendido": "Entendido",
+  "cierreSinRevisarTitulo": "No pudimos revisar tu viaje",
+  "cierreSinRevisarTexto": "Revisa tu conexión e intenta de nuevo. No cerramos la sesión para no dejar un viaje abierto sin ti.",
+  "cierreSolicitudTitulo": "Tienes una solicitud activa",
+  "cierreSolicitudTexto": "Si cierras sesión, la cancelamos sin cargo. Si solo sales de la app, seguimos buscando en segundo plano y te avisamos cuando un conductor acepte.",
+  "cierreConductorEnCaminoTitulo": "Tu conductor va en camino",
+  "cierreConductorEnCaminoTexto": "Si cierras sesión, cancelamos el viaje y puede aplicar un cargo de cancelación. Si solo sales de la app, lo seguimos en segundo plano.",
+  "cierreCancelarYSalir": "Cancelar y cerrar sesión",
+  "cierreSeguirConectado": "Seguir conectado",
+  "cierreNoSeCancelo": "No pudimos cancelar el viaje y la sesión sigue abierta. Revisa tu conexión e intenta de nuevo.",
+  "cierreViajeEnCursoTitulo": "Tienes un viaje en curso",
+  "cierreViajeEnCursoTexto": "Podrás cerrar sesión cuando llegues a tu destino.",
+  "cierreConductorViajeTitulo": "Tienes un viaje activo",
+  "cierreConductorViajeTexto": "Termina o cancela el viaje antes de cerrar sesión: tu pasajero cuenta contigo."
 }
