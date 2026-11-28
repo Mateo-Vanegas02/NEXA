@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -26,9 +28,9 @@ class ResultadoLugar {
   final bool miUbicacion;
 }
 
-/// Pantalla "Tu ruta": busca direcciones dentro de Cartagena al tocar «Buscar»
-/// (la política de Nominatim no permite autocompletar mientras se escribe y
-/// pide máx. 1 petición por segundo) y devuelve el lugar con `Navigator.pop`.
+/// Pantalla "Tu ruta": sugiere direcciones dentro de Cartagena mientras se
+/// escribe (Photon, al dejar de escribir un momento; ver [GeocodingNexa]) y
+/// devuelve el lugar con `Navigator.pop`. La tecla «Buscar» busca al instante.
 class ElegirLugarScreen extends ConsumerStatefulWidget {
   const ElegirLugarScreen({
     required this.esOrigen,
@@ -56,44 +58,72 @@ class _ElegirLugarScreenState extends ConsumerState<ElegirLugarScreen> {
   final _ctrl = TextEditingController();
   final _foco = FocusNode();
   int _token = 0;
-  DateTime? _ultimaBusqueda;
+  Timer? _espera;
   List<Lugar> _resultados = const [];
   bool _buscando = false;
   bool _busquedaHecha = false;
 
+  /// Lo ya buscado en esta pantalla: borrar y volver a escribir no repite la
+  /// petición.
+  final _cache = <String, List<Lugar>>{};
+
+  /// Pausa al escribir antes de pedir sugerencias: una petición por palabra,
+  /// no por letra.
+  static const pausaAlEscribir = Duration(milliseconds: 350);
+
   @override
   void dispose() {
+    _espera?.cancel();
     _ctrl.dispose();
     _foco.dispose();
     super.dispose();
   }
 
-  /// Al escribir solo se limpian los resultados viejos: se busca al tocar
-  /// «Buscar» (teclado o botón).
+  /// Mientras se escribe se buscan sugerencias al hacer una pausa. Los
+  /// resultados anteriores se quedan hasta que llegan los nuevos (no parpadea).
   void _alEscribir(String texto) {
-    _token++;
-    setState(() {
-      _resultados = const [];
-      _buscando = false;
-      _busquedaHecha = false;
-    });
+    _espera?.cancel();
+    if (texto.trim().length < 3) {
+      _token++;
+      setState(() {
+        _resultados = const [];
+        _buscando = false;
+        _busquedaHecha = false;
+      });
+      return;
+    }
+    _espera = Timer(
+      pausaAlEscribir,
+      () => unawaited(_buscar(texto, alEscribir: true)),
+    );
   }
 
-  Future<void> _buscar([String? texto]) async {
-    final q = (texto ?? _ctrl.text).trim();
-    if (q.length < 3 || _buscando) return;
+  /// Tecla «Buscar»: sin esperar la pausa.
+  void _confirmar(String texto) {
+    _espera?.cancel();
+    unawaited(_buscar(texto));
+  }
+
+  Future<void> _buscar(String texto, {bool alEscribir = false}) async {
+    final q = texto.trim();
+    if (q.length < 3) return;
+    final clave = q.toLowerCase();
     final token = ++_token;
-    setState(() => _buscando = true);
-    // Nunca más de una petición por segundo.
-    final antes = _ultimaBusqueda;
-    if (antes != null) {
-      final espera =
-          const Duration(seconds: 1) - DateTime.now().difference(antes);
-      if (espera > Duration.zero) await Future<void>.delayed(espera);
+    final guardado = _cache[clave];
+    if (guardado != null) {
+      setState(() {
+        _resultados = guardado;
+        _buscando = false;
+        _busquedaHecha = true;
+      });
+      return;
     }
-    _ultimaBusqueda = DateTime.now();
-    final r = await ref.read(geocodingProvider).buscar(q, cerca: widget.cerca);
+    setState(() => _buscando = true);
+    final r = await ref
+        .read(geocodingProvider)
+        .buscar(q, cerca: widget.cerca, alEscribir: alEscribir);
     if (!mounted || token != _token) return;
+    _cache[clave] = r;
     setState(() {
       _resultados = r;
       _buscando = false;
@@ -158,7 +188,7 @@ class _ElegirLugarScreenState extends ConsumerState<ElegirLugarScreen> {
       foco: _foco,
       hint: widget.esOrigen ? l.origenHint : l.buscarLugarHint,
       onChanged: _alEscribir,
-      onBuscar: _buscar,
+      onBuscar: _confirmar,
       onBorrar: () {
         _ctrl.clear();
         _alEscribir('');
@@ -288,7 +318,7 @@ class _Lista extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    if (estado._buscando) {
+    if (estado._buscando && estado._resultados.isEmpty) {
       return Align(
         alignment: Alignment.topCenter,
         child: Padding(
@@ -301,23 +331,19 @@ class _Lista extends StatelessWidget {
       );
     }
     if (estado._resultados.isEmpty) {
-      final listo = estado._ctrl.text.trim().length >= 3;
-      final texto = estado._busquedaHecha
-          ? l.sinResultadosZona
-          : (listo ? l.buscarAlTocar : null);
-      return texto == null
+      return !estado._busquedaHecha
           ? const SizedBox.shrink()
           : Padding(
               padding: const EdgeInsets.only(top: Sp.sm),
               child: Text(
-                texto,
+                l.sinResultadosZona,
                 style: context.textos.bodySmall?.copyWith(color: context.muted),
               ),
             );
     }
     const distancia = Distance();
     final km = NumberFormat('0.0', 'es_CO');
-    return ListView.separated(
+    final lista = ListView.separated(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       itemCount: estado._resultados.length,
       separatorBuilder: (_, _) => const SizedBox(height: Sp.xs),
@@ -399,6 +425,23 @@ class _Lista extends StatelessWidget {
           ),
         );
       },
+    );
+    // Mientras llegan las sugerencias nuevas quedan las anteriores, con una
+    // barra fina encima.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 3,
+          child: estado._buscando
+              ? Semantics(
+                  label: l.buscandoLugares,
+                  child: const LinearProgressIndicator(minHeight: 3),
+                )
+              : null,
+        ),
+        Expanded(child: lista),
+      ],
     );
   }
 }
@@ -567,12 +610,6 @@ class _Campo extends StatelessWidget {
               tooltip: l.borrar,
               onPressed: onBorrar,
               icon: const Icon(Icons.close, size: 18),
-            ),
-          if (controller.text.trim().length >= 3)
-            IconButton.filledTonal(
-              tooltip: l.buscarBoton,
-              onPressed: () => onBuscar(controller.text),
-              icon: const Icon(Icons.search, size: 20),
             ),
         ],
       ),

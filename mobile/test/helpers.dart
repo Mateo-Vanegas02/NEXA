@@ -144,9 +144,17 @@ String jwtFalso(Map<String, Object?> payload) {
 class GeocodingFalso implements GeocodingService {
   final List<String> consultas = [];
 
+  /// Cuáles llegaron como sugerencia al escribir (no confirmadas).
+  final List<bool> alEscribir = [];
+
   @override
-  Future<List<Lugar>> buscar(String consulta, {LatLng? cerca}) async {
+  Future<List<Lugar>> buscar(
+    String consulta, {
+    LatLng? cerca,
+    bool alEscribir = false,
+  }) async {
     consultas.add(consulta);
+    this.alEscribir.add(alEscribir);
     if (consulta.trim().length < 3) return const [];
     return [
       const Lugar(

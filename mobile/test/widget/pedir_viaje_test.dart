@@ -73,11 +73,7 @@ void main() {
         expect(find.text('Planea tu viaje'), findsOneWidget);
         expect(find.text('Mi ubicación'), findsOneWidget);
         await t.enterText(find.byType(TextField), 'Bocagrande');
-        await _ratos(t, 900);
-        // No busca mientras se escribe (política de Nominatim): pide tocar Buscar.
-        expect(find.text('Centro Comercial Plaza'), findsNothing);
-        expect(find.text('Escribe el lugar y toca Buscar.'), findsOneWidget);
-        await t.testTextInput.receiveAction(TextInputAction.search);
+        // Las sugerencias salen solas al dejar de escribir, sin tocar nada.
         await _ratos(t, 900);
         expect(find.text('Centro Comercial Plaza'), findsOneWidget);
 
@@ -105,7 +101,9 @@ void main() {
     expect(find.byTooltip('Buscar'), findsNothing);
   });
 
-  testWidgets('tu ruta: escribir no busca; el botón Buscar sí', (t) async {
+  testWidgets('tu ruta: sugiere al hacer una pausa, no por cada letra', (
+    t,
+  ) async {
     usarTamano(t, kTamanos[1]);
     final geo = GeocodingFalso();
     await t.pumpWidget(
@@ -113,12 +111,36 @@ void main() {
     );
     await t.tap(find.text('abrir'));
     await _ratos(t, 400);
-    await t.enterText(find.byType(TextField), 'Unicentro');
-    await _ratos(t, 2000);
-    expect(geo.consultas, isEmpty);
-    await t.tap(find.byTooltip('Buscar'));
+    for (final texto in ['Uni', 'Unic', 'Unice', 'Unicentro']) {
+      await t.enterText(find.byType(TextField), texto);
+      await _ratos(t, 100);
+    }
     await _ratos(t, 900);
     expect(geo.consultas, ['Unicentro']);
+    expect(geo.alEscribir, [true]);
+    expect(find.text('Centro Comercial Plaza'), findsOneWidget);
+    // No queda botón de buscar: la tecla del teclado no repite lo ya buscado.
+    expect(find.byTooltip('Buscar'), findsNothing);
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await _ratos(t, 400);
+    expect(geo.consultas, ['Unicentro']);
+  });
+
+  testWidgets('tu ruta: la tecla Buscar busca al instante', (t) async {
+    usarTamano(t, kTamanos[1]);
+    final geo = GeocodingFalso();
+    await t.pumpWidget(
+      envolver(const _Anfitrion(esOrigen: false), geocoding: geo),
+    );
+    await t.tap(find.text('abrir'));
+    await _ratos(t, 400);
+    await t.enterText(find.byType(TextField), 'Manga');
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await _ratos(t, 100);
+    expect(geo.consultas, ['Manga']);
+    expect(geo.alEscribir, [false]);
+    await _ratos(t, 900);
+    expect(geo.consultas, ['Manga'], reason: 'la pausa no repite la búsqueda');
   });
 
   testWidgets('tu ruta: fijar en el mapa se devuelve como petición', (t) async {

@@ -173,3 +173,10 @@ Durante la recogida y el trayecto, el velocímetro flota sobre el mapa incluso c
 - **La cámara sigue a la ola.** Con radio, el encuadre es el círculo completo por encima de la hoja; al pasar a la siguiente ola la cámara se aleja hasta mostrarla entera.
 - **Hoja más baja.** Buscando, la hoja abre en el 44 % de la pantalla (antes 62 %); se arrastra para ver el extra voluntario y «Cancelar solicitud».
 - **Orden de capas del mapa.** De abajo hacia arriba: rellenos, manchas de demanda, rutas y marcadores (`annotationOrder`). Antes los rellenos y las manchas quedaban encima de las rutas y los marcadores.
+
+## 28-nov-2026 · Destinos sugeridos mientras se escribe
+
+- **Antes:** había que escribir y tocar «Buscar»; si no salía nada, tocaba volver a intentar. Era por la política de Nominatim (sin autocompletar, 1 petición por segundo).
+- **Ahora:** las sugerencias salen solas al hacer una pausa de 350 ms (mínimo 3 letras) con **Photon** (komoot, datos de OpenStreetMap, sin API key, hecho para buscar mientras se escribe). Las sugerencias anteriores se quedan hasta que llegan las nuevas, con una barra fina encima. Se cancela la petición vieja y lo ya buscado se guarda mientras la pantalla está abierta, para no abusar del servicio público.
+- Se quitó el botón «Buscar»; la tecla del teclado busca al instante. Si Photon falla en esa búsqueda confirmada, el respaldo es Nominatim (nunca al escribir). El nombre de un punto del mapa (inversa) sigue con Nominatim.
+- Igual que antes: solo el rectángulo de Cartagena y luego el polígono de la zona (`GeocodingNexa`, `PhotonGeocoding`).

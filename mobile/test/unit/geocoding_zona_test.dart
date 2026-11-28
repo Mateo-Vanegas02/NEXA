@@ -16,6 +16,43 @@ class _Nominatim extends Interceptor {
   }
 }
 
+/// Responde como Photon (GeoJSON) o falla, y guarda la última petición.
+class _Photon extends Interceptor {
+  _Photon(this.features, {this.falla = false});
+  final List<Map<String, Object>> features;
+  final bool falla;
+  Map<String, dynamic>? parametros;
+
+  @override
+  void onRequest(RequestOptions o, RequestInterceptorHandler h) {
+    parametros = o.queryParameters;
+    if (falla) {
+      h.reject(DioException(requestOptions: o, type: DioExceptionType.unknown));
+      return;
+    }
+    h.resolve(
+      Response(
+        requestOptions: o,
+        data: {'type': 'FeatureCollection', 'features': features},
+        statusCode: 200,
+      ),
+    );
+  }
+}
+
+Map<String, Object> _rasgo(
+  Map<String, Object> propiedades,
+  double lat,
+  double lon,
+) => {
+  'type': 'Feature',
+  'properties': propiedades,
+  'geometry': {
+    'type': 'Point',
+    'coordinates': [lon, lat],
+  },
+};
+
 Map<String, Object> _lugar(String nombre, double lat, double lon) => {
   'name': nombre,
   'display_name': '$nombre, Bolívar, Colombia',
@@ -64,5 +101,67 @@ void main() {
         ),
     ];
     expect(NominatimGeocoding.filtrarEnZona(muchos), hasLength(6));
+  });
+
+  group('Photon (sugerencias al escribir)', () {
+    test('pide el rectángulo de Cartagena y prioriza cerca', () async {
+      final falso = _Photon([]);
+      final geo = PhotonGeocoding(Dio()..interceptors.add(falso));
+      await geo.consultar('Unicentro', cerca: const LatLng(10.40, -75.50));
+      final p = falso.parametros!;
+      expect(p['bbox'], '-75.575,10.265,-75.395,10.56');
+      expect(p['lat'], 10.40);
+      expect(p['lon'], -75.50);
+      expect(p.containsKey('lang'), isFalse);
+    });
+
+    test('arma nombre y detalle y descarta lo de fuera de la zona', () async {
+      final geo = PhotonGeocoding(
+        Dio()
+          ..interceptors.add(
+            _Photon([
+              _rasgo(
+                {
+                  'name': 'C.C. Caribe Plaza',
+                  'street': 'Calle 29D',
+                  'district': 'Pie de la Popa',
+                  'city': 'Cartagena',
+                },
+                10.4136,
+                -75.5307,
+              ),
+              _rasgo(
+                {'street': 'Carrera 3', 'housenumber': '6-120'},
+                10.3997,
+                -75.5580,
+              ),
+              _rasgo({'name': 'Parque de Turbaco'}, 10.3325, -75.4142),
+              _rasgo({'city': 'Cartagena'}, 10.40, -75.55),
+            ]),
+          ),
+      );
+      final r = await geo.consultar('plaza');
+      expect(r.map((l) => l.nombre), [
+        'C.C. Caribe Plaza',
+        'Carrera 3 6-120',
+      ]);
+      expect(r.first.detalle, 'Calle 29D, Pie de la Popa, Cartagena');
+      expect(r.first.punto, const LatLng(10.4136, -75.5307));
+    });
+
+    test('al escribir, si Photon falla no llama a Nominatim', () async {
+      final nominatim = _Nominatim([_lugar('Bocagrande', 10.3997, -75.5580)]);
+      final geo = GeocodingNexa(
+        photon: PhotonGeocoding(
+          Dio()..interceptors.add(_Photon([], falla: true)),
+        ),
+        nominatim: NominatimGeocoding(Dio()..interceptors.add(nominatim)),
+      );
+      expect(await geo.buscar('Boca', alEscribir: true), isEmpty);
+      expect(nominatim.parametros, isNull);
+      final r = await geo.buscar('Bocagrande');
+      expect(r.map((l) => l.nombre), ['Bocagrande']);
+      expect(nominatim.parametros, isNotNull);
+    });
   });
 }
