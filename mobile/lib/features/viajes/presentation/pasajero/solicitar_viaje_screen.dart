@@ -333,6 +333,10 @@ class _SolicitarViajeScreenState extends ConsumerState<SolicitarViajeScreen> {
         cot != null && !_cotizando && (!cot.tieneDeuda || _aceptaDeuda);
     final kmTxt = NumberFormat('0.0', 'es_CO').format(km);
     return Scaffold(
+      // El mapa (vista nativa) no se encoge con el teclado: cambiar su
+      // tamaño en cada cuadro de la animación lo desconfiguraba un momento al
+      // volver del buscador. Esta pantalla no tiene campos de texto.
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           Positioned.fill(

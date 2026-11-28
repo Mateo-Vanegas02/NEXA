@@ -68,6 +68,10 @@ class InicioConductorScreen extends ConsumerWidget {
     });
     return RevisionPermisos(
       child: Scaffold(
+        // El mapa (vista nativa) no se encoge con el teclado: cambiar su
+        // tamaño en cada cuadro de la animación lo desconfiguraba un momento al
+        // volver del buscador. Esta pantalla no tiene campos de texto.
+        resizeToAvoidBottomInset: false,
         body: estado.when(
           loading: () => const SafeArea(child: CargandoSkeleton()),
           error: (e, _) => SafeArea(

@@ -312,6 +312,9 @@ class _Shell extends StatelessWidget {
     return CelebracionListener(
       child: Scaffold(
         extendBody: true,
+        // Las pestañas con campos tienen su propio Scaffold, que sí se ajusta
+        // al teclado; este no, para no encoger el mapa (vista nativa).
+        resizeToAvoidBottomInset: false,
         body: shell,
         bottomNavigationBar: SafeArea(
           minimum: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.md),

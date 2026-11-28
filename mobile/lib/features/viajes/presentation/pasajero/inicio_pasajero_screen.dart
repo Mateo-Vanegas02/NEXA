@@ -55,6 +55,10 @@ class InicioPasajeroScreen extends ConsumerWidget {
     final centro = ref.watch(ubicacionProvider).value ?? kCentroPorDefecto;
     return RevisionPermisos(
       child: Scaffold(
+        // El mapa (vista nativa) no se encoge con el teclado: cambiar su
+        // tamaño en cada cuadro de la animación lo desconfiguraba un momento al
+        // volver del buscador. Esta pantalla no tiene campos de texto.
+        resizeToAvoidBottomInset: false,
         body: Stack(
           children: [
             // Sin la ubicación real no se dibuja el centro de la ciudad: el

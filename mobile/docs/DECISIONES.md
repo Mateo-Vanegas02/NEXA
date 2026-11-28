@@ -180,3 +180,9 @@ Durante la recogida y el trayecto, el velocímetro flota sobre el mapa incluso c
 - **Ahora:** las sugerencias salen solas al hacer una pausa de 350 ms (mínimo 3 letras) con **Photon** (komoot, datos de OpenStreetMap, sin API key, hecho para buscar mientras se escribe). Las sugerencias anteriores se quedan hasta que llegan las nuevas, con una barra fina encima. Se cancela la petición vieja y lo ya buscado se guarda mientras la pantalla está abierta, para no abusar del servicio público.
 - Se quitó el botón «Buscar»; la tecla del teclado busca al instante. Si Photon falla en esa búsqueda confirmada, el respaldo es Nominatim (nunca al escribir). El nombre de un punto del mapa (inversa) sigue con Nominatim.
 - Igual que antes: solo el rectángulo de Cartagena y luego el polígono de la zona (`GeocodingNexa`, `PhotonGeocoding`).
+
+## 28-nov-2026 · El mapa no se encoge con el teclado
+
+- **Síntoma:** al volver del buscador de destino, el mapa se veía desconfigurado unos instantes. El log mostraba la vista nativa del mapa (`PlatformViewsController`, pantalla virtual) recreando su superficie con cada alto del teclado (`ImageReader-1220x2712`, `…x2264`, `…x1671`, …) y descartando cuadros con otro tamaño (`rejecting buffer`).
+- **Causa:** la pantalla del mapa seguía viva debajo del buscador y su `Scaffold` (y el de la barra de pestañas) se encogía con el teclado, así que el mapa cambiaba de tamaño en cada cuadro de la animación.
+- **Arreglo:** `resizeToAvoidBottomInset: false` en las pantallas con mapa de fondo (inicio del pasajero y del conductor, confirmar viaje, viaje en curso) y en el `Scaffold` de las pestañas. Ninguna tiene campos de texto; las que sí los tienen (perfil, registro, calificación, buscador) usan su propio `Scaffold`, que sigue ajustándose al teclado.
