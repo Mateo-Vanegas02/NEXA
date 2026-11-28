@@ -141,10 +141,7 @@ void main() {
           ),
       );
       final r = await geo.consultar('plaza');
-      expect(r.map((l) => l.nombre), [
-        'C.C. Caribe Plaza',
-        'Carrera 3 6-120',
-      ]);
+      expect(r.map((l) => l.nombre), ['C.C. Caribe Plaza', 'Carrera 3 6-120']);
       expect(r.first.detalle, 'Calle 29D, Pie de la Popa, Cartagena');
       expect(r.first.punto, const LatLng(10.4136, -75.5307));
     });
